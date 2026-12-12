@@ -1047,7 +1047,12 @@ function castPanel(){
 const pals=friendsFor(g.era);
 const choices=(list,act,selected)=>'<div class="picker">'+list.map((n,i)=>(act==='pal'&&i===eras[g.era]?.pals.length?'<h3 class="fiction">架空の同期</h3>':'')+action(act+i,(n===selected?'★ ':'')+n,n===selected?'selected':'')).join('')+'</div>';
 let s='<p>実在の名前を使った架空の交流です。ゲーム中の友人関係や会話は創作です。</p>';
-if(canChooseFriend())s+='<h3>ジュニア時代の友達 ・ 100人</h3><small>初レッスンの選択を決めるまで変更できます。</small><input id="findPal" type="search" placeholder="名前で検索" aria-label="友達を名前で検索"><div id="palCount" aria-live="polite">選択中　'+g.pal+'</div>'+(g.era==null?'':'<h3>この年代の候補</h3>')+choices(pals,'pal',g.pal);
+if(canChooseFriend()){
+ s+='<h3>ジュニア時代の友達 ・ 100人</h3><small>初レッスンの選択を決めるまで変更できます。</small>'+
+ action('randomPal','おまかせで選ぶ','primary')+
+ '<input id="findPal" type="search" placeholder="名前で検索" aria-label="友達を名前で検索"><div id="palCount" aria-live="polite">選択中　'+g.pal+'</div>'+
+ (g.era==null?'':'<h3>この年代の候補</h3>')+choices(pals,'pal',g.pal);
+}
 else s+=row('ジュニア時代の友達',g.pal)+row('友情',g.bond>=7?'親友':g.bond>=3?'仲良し':'顔なじみ');
 if(!g.group)return s+'<p>デビューすると、所属先に合わせて共演相手を選べます。</p>';
 const guest=!cast.has(g.group.name),canPick=!g.solo&&current().id==='debut'&&!g.result;
@@ -2229,9 +2234,14 @@ document.addEventListener('click',ev=>{
 const a=ev.target.closest('[data-action]')?.dataset.action;
 if(!a)return;
 if(/^mode[0-3]$/.test(a)){g.mode=+a.at(-1);save();show('menu');return}
-if(a.startsWith('pal')||a.startsWith('partner')){
-let n=+a.match(/\d+$/)[0];if(a.startsWith('pal')&&canChooseFriend())g.pal=friendsFor(g.era)[n];
-else if(a.startsWith('partner')&&current().id==='debut'&&!g.result)g.partner=members()[n];
+if(a==='randomPal'||/^pal\d+$/.test(a)){
+ if(!canChooseFriend())return;
+ const candidates=friendsFor(g.era);
+ g.pal=a==='randomPal'?pick(candidates):candidates[Number(a.slice(3))];
+ modal.close();render();return
+}
+if(/^partner\d+$/.test(a)){
+ if(current().id==='debut'&&!g.result)g.partner=members()[Number(a.slice(7))];
 modal.close();render();return
 }
 if(a==='cancel'){modal.close();return}
